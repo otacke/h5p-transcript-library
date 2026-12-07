@@ -540,10 +540,12 @@ export default class TranscriptText {
     );
 
     this.snippetsContainer.setTelemetry({
-      fontSize: fontSize, lineHeight: lineHeight,
+      fontSize: fontSize,
+      lineHeight: lineHeight,
     });
     this.plaintextContainer.setTelemetry({
-      fontSize: fontSize, lineHeight: lineHeight,
+      fontSize: fontSize,
+      lineHeight: lineHeight,
     });
 
     this.callbacks.resize();
