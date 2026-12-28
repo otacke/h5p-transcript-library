@@ -36,7 +36,6 @@
     "webpack-cli": "^7.3.3"
   },
   "dependencies": {
-    "he": "^2.0.0",
     "languagedetect": "^2.0.0",
     "mark.js": "^8.11.1",
     "webvtt-parser": "^2.2.0"

@@ -79,7 +79,7 @@ export default class ChapterMarks {
 
       const timecode = document.createElement('span');
       timecode.classList.add('h5p-chapter-marks-timecode');
-      timecode.innerHTML = Util.toTimecode(chapterMark.time);
+      timecode.innerText = Util.toTimecode(chapterMark.time);
       button.append(timecode);
     });
 

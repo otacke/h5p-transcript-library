@@ -173,7 +173,7 @@ export default class TranscriptText {
         hidden: this.params.toolbarHidden,
         selectbox: {
           options: this.params.transcriptFiles.map((file) => {
-            return Util.stripHTML(Util.htmlDecode(file.label));
+            return Util.toPlainText(file.label);
           }),
           selectedId: this.selectedScriptId,
         },
@@ -369,7 +369,7 @@ export default class TranscriptText {
         const text = Util.stripHTML(result.text, { keepTags: ['b', 'i', 'u'] });
 
         result.text =
-          `<span class="h5p-transcript-snippet-speaker">${speaker}</span>\
+          `<span class="h5p-transcript-snippet-speaker">${Util.toPlainText(speaker)}</span>\
           <span class="h5p-transcript-snippet-text">${text}</span>`;
       }
 
@@ -395,7 +395,7 @@ export default class TranscriptText {
 
         result.text = result.text.replace(
           voiceTag,
-          `${speaker}: `,
+          `${Util.toPlainText(speaker)}: `,
         );
       }
 
