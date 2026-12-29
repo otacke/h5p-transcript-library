@@ -284,7 +284,7 @@ export default class InteractiveTranscript {
    * @param {number} [params.time] Start time of snippet.
    */
   handleSnippetClicked(params = {}) {
-    if (typeof params.id !== 'number' || !params.time) {
+    if (typeof params.id !== 'number' || typeof params.time !== 'number') {
       return;
     }
 
