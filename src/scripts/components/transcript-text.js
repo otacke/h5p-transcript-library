@@ -338,68 +338,33 @@ export default class TranscriptText {
     cues = cues
       .filter((cue) => cue.text.trim().length > 0)
       .map((cue) => {
-        // Purify strings
-        cue.text = Util.stripHTML(
-          cue.text, {
-            keepTags: [
-              'b', 'i', 'u',
-              { tag: 'v', keepAttributes: true },
-            ],
-          },
-        );
+        const text = cue.text.replace(/(?:\r\n|\r|\n)/g, ' ');
 
-        // Replace line breaks
-        cue.text = cue.text.replace(/(?:\r\n|\r|\n)/g, ' ');
-
-        return cue;
+        return {
+          ...cue,
+          speaker: Util.toPlainText(text.match(/<v(?:\.[^\s>]*)?\s+([^>]+)>/)?.[1]), // E.g. <v.loud Mary>
+          text: Util.sanitizeCueText(text, ['b', 'i', 'u', 'ruby', 'rt', 'lang']),
+          plaintext: Util.sanitizeCueText(text, ['ruby', 'rt', 'lang']),
+        };
       });
 
     // Build interactive transcript text.
     this.transcripts[index].snippets = cues.map((cue) => {
-      const result = { ...cue };
-
-      // Style WebVTT voice tags, why is capturing group not working?
-      let voice = result.text.match(/<v(?:\..+?)* (.+?)>/g);
-      if (voice) {
-        const voiceTag = voice[0];
-        const speaker = voiceTag.substring(
-          voiceTag.indexOf(' ') + 1,
-          voiceTag.length - 1,
-        );
-        const text = Util.stripHTML(result.text, { keepTags: ['b', 'i', 'u'] });
-
-        result.text =
-          `<span class="h5p-transcript-snippet-speaker">${Util.toPlainText(speaker)}</span>\
-          <span class="h5p-transcript-snippet-text">${text}</span>`;
+      if (!cue.speaker) {
+        return cue;
       }
 
-      return result;
+      return {
+        ...cue,
+        text:
+          `<span class="h5p-transcript-snippet-speaker">${cue.speaker}</span>\
+          <span class="h5p-transcript-snippet-text">${cue.text}</span>`,
+      };
     });
 
     // Build transcript plain text.
     this.transcripts[index].plaintext = cues.map((cue) => {
-      const result = { ...cue };
-
-      // Style WebVTT voice tags, why is capturing group not working?
-      result.text = Util.stripHTML(
-        result.text, { keepTags: [{ tag: 'v', keepAttributes: true }] },
-      );
-
-      let voice = result.text.match(/<v(?:\..+?)* (.+?)>/g);
-      if (voice) {
-        const voiceTag = voice[0];
-        const speaker = voiceTag.substring(
-          voiceTag.indexOf(' ') + 1,
-          voiceTag.length - 1,
-        );
-
-        result.text = result.text.replace(
-          voiceTag,
-          `${Util.toPlainText(speaker)}: `,
-        );
-      }
-
-      return result.text;
+      return cue.speaker ? `${cue.speaker}: ${cue.plaintext}` : cue.plaintext;
     });
   }
 

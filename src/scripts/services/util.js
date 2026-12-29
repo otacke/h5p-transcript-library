@@ -38,59 +38,48 @@ export default class Util {
   }
 
   /**
-   * Retrieve string without HTML tags.
-   * @param {string} html Input string.
-   * @param {object} [options] Options.
-   * @param {(string|object)[]} [options.keepTags] Tags to ignore when stripping.
-   * @returns {string} Output string.
+   * Sanitize WebVTT cue text. Tags that are not allowed are removed, but their text is kept.
+   * @param {string} text WebVTT cue text, not trustworthy.
+   * @param {string[]} allowedTags Names of WebVTT tags to keep. Attributes are never kept except for the language.
+   * @returns {string} Safe HTML.
    */
-  static stripHTML(html, options = {}) {
-    if (!Array.isArray(options.keepTags)) {
-      // Template content is inert, so no scripts or event handlers will run while parsing
-      const template = document.createElement('template');
-      template.innerHTML = html;
-      return template.content.textContent;
-    }
+  static sanitizeCueText(text, allowedTags) {
+    // Template content is inert, so no scripts or event handlers will run while parsing
+    const template = document.createElement('template');
+    template.innerHTML = text
+      .replace(/<(?:\d+:)?\d\d:\d\d\.\d{3}>/g, '') // Timestamps are not valid HTML tags and would become text
+      .replace(/<(\w+)\.[^\s>]*/g, '<$1'); // Classes would become part of the tag name, e.g. <b.loud>
 
-    options.keepTags = options.keepTags
-      .filter((tagObject) => {
-        return (
-          typeof tagObject === 'string' ||
-          typeof tagObject.tag === 'string'
-        );
-      })
-      .map((tagObject) => {
-        if (typeof tagObject === 'string') {
-          tagObject = { tag: tagObject };
+    // Building new elements instead of cleaning the parsed ones, so nothing unexpected can be left
+    const copyAllowed = (source, target) => {
+      source.childNodes.forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          target.append(node.textContent);
+          return;
         }
 
-        if (typeof tagObject.keepAttributes !== 'boolean') {
-          tagObject.keepAttributes = false;
+        if (!allowedTags.includes(node.localName)) {
+          copyAllowed(node, target);
+          return;
         }
 
-        return tagObject;
+        const element = document.createElement(node.localName === 'lang' ? 'span' : node.localName);
+        if (node.localName === 'lang') {
+          const languageCode = node.attributes[0]?.name ?? ''; // <lang en-GB> has no attribute value
+          if (/^[a-z]{2,8}(-[a-z0-9]{1,8})*$/.test(languageCode)) {
+            element.setAttribute('lang', languageCode);
+          }
+        }
+
+        copyAllowed(node, element);
+        target.append(element);
       });
+    };
 
-    return html
-      .replace(/<(\/?)(\w+)[^>]*\/?>/g, (original, endMark, tag) => {
-        if (options.keepTags.every((tagObject) => tagObject.tag !== tag)) {
-          return '';
-        }
+    const container = document.createElement('div');
+    copyAllowed(template.content, container);
 
-        if (endMark) {
-          return `<${endMark}${tag}>`;
-        }
-
-        const tagObject = options.keepTags
-          .find((tagObject) => tagObject.tag === tag);
-
-        if (!tagObject.keepAttributes) {
-          return `<${tag}>`;
-        }
-
-        return `<${original.substring(1, original.length - 1)}>`;
-      })
-      .replace(/<!--.*?-->/g, '');
+    return container.innerHTML;
   }
 
   /**
